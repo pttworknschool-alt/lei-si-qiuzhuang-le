@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Sắp Xếp Câu Tiếng Trung</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        .exercise-block {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .exercise-number {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #34495e;
+        }
+        .sortable-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 50px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border: 2px dashed #bdc3c7;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .word-item {
+            background-color: #3498db;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: grab;
+            font-size: 18px;
+            user-select: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            touch-action: none;
+        }
+        .word-item:active {
+            cursor: grabbing;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.8;
+        }
+        .btn-check { background-color: #2ecc71; color: white; }
+        .btn-retry { background-color: #f39c12; color: white; }
+        .btn-answer { background-color: #95a5a6; color: white; }
+        .btn-translate { 
+            background-color: #e74c3c; 
+            color: white; 
+            padding: 5px 10px; /* Nút nhỏ hơn */
+            font-size: 12px;
+        }
+        
+        .feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .correct { color: #27ae60; }
+        .incorrect { color: #c0392b; }
+        
+        .meaning-box {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #ecf0f1;
+            border-left: 4px solid #e74c3c;
+            border-radius: 4px;
+            font-size: 15px;
+        }
+        .meaning-box p {
+            margin: 5px 0;
+        }
+        .pinyin-text { color: #2980b9; }
+        
+        .correct-answer-box {
+            display: none;
+            margin-top: 10px;
+            color: #d35400;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Bài Tập Xếp Câu Tiếng Trung</h1>
+    <p style="text-align: center; margin-bottom: 30px;">Kéo thả các từ màu xanh để sắp xếp thành câu hoàn chỉnh.</p>
+    
+    <div id="exercises-container"></div>
+
+    <script>
+        // Dữ liệu bài tập, bao gồm các đáp án được chấp nhận (đảo vị trí Chủ ngữ - Thời gian, A và B)
+        const data = [
+            {
+                words: ["今天", "我", "去", "学校", "学习"],
+                validAnswers: ["今天我去学校学习", "我今天去学校学习"],
+                pinyin: "Jīntiān wǒ qù xuéxiào xuéxí.",
+                vn: "Hôm nay tôi đến trường học tập."
+            },
+            {
+                words: ["明天", "我", "去", "商店", "买", "水果", "和", "衣服"],
+                validAnswers: [
+                    "明天我去商店买水果和衣服", "我明天去商店买水果和衣服",
+                    "明天我去商店买衣服和水果", "我明天去商店买衣服和水果"
+                ],
+                pinyin: "Míngtiān wǒ qù shāngdiàn mǎi shuǐguǒ hé yīfu.",
+                vn: "Ngày mai tôi đi cửa hàng mua trái cây và quần áo."
+            },
+            {
+                words: ["下午", "他", "去", "公园", "看", "风景"],
+                validAnswers: ["下午他去公园看风景", "他下午去公园看风景"],
+                pinyin: "Xiàwǔ tā qù gōngyuán kàn fēngjǐng.",
+                vn: "Buổi chiều anh ấy đi công viên ngắm phong cảnh."
+            },
+            {
+                words: ["今天", "我们", "去", "西边", "的", "饭馆", "吃饭"],
+                validAnswers: ["今天我们去西边的饭馆吃饭", "我们今天去西边的饭馆吃饭"],
+                pinyin: "Jīntiān wǒmen qù xībiān de fànguǎn chīfàn.",
+                vn: "Hôm nay chúng tôi đến quán ăn ở phía tây để ăn cơm."
+            },
+            {
+                words: ["明天", "她", "和", "我", "一起", "去", "图书馆", "看书"],
+                validAnswers: [
+                    "明天她和我一起去图书馆看书", "她和我明天一起去图书馆看书",
+                    "明天我和她一起去图书馆看书", "我和她明天一起去图书馆看书"
+                ],
+                pinyin: "Míngtiān tā hé wǒ yìqǐ qù túshūguǎn kànshū.",
+                vn: "Ngày mai cô ấy và tôi cùng nhau đi thư viện đọc sách."
+            },
+            {
+                words: ["明年", "我", "想", "去", "中国", "留学"],
+                validAnswers: ["明年我想去中国留学", "我明年想去中国留学"],
+                pinyin: "Míngnián wǒ xiǎng qù Zhōngguó liúxué.",
+                vn: "Năm sau tôi muốn đi Trung Quốc du học."
+            },
+            {
+                words: ["明天", "老师", "来", "学校", "上课"],
+                validAnswers: ["明天老师来学校上课", "老师明天来学校上课"],
+                pinyin: "Míngtiān lǎoshī lái xuéxiào shàngkè.",
+                vn: "Ngày mai giáo viên đến trường lên lớp."
+            },
+            {
+                words: ["今天", "晚上", "很多", "朋友", "来", "我家", "吃火锅"],
+                validAnswers: ["今天晚上很多朋友来我家吃火锅", "很多朋友今天晚上来我家吃火锅"],
+                pinyin: "Jīntiān wǎnshang hěnduō péngyou lái wǒjiā chī huǒguō.",
+                vn: "Tối nay rất nhiều bạn bè đến nhà tôi ăn lẩu."
+            },
+            {
+                words: ["我", "跟", "妈妈", "一起", "来", "商店", "买", "香蕉"],
+                validAnswers: ["我跟妈妈一起来商店买香蕉", "妈妈跟我一起来商店买香蕉"],
+                pinyin: "Wǒ gēn māma yìqǐ lái shāngdiàn mǎi xiāngjiāo.",
+                vn: "Tôi cùng mẹ đến cửa hàng mua chuối."
+            },
+            {
+                words: ["明天", "同学们", "一起", "来", "图书馆", "学习"],
+                validAnswers: ["明天同学们一起来图书馆学习", "同学们明天一起来图书馆学习"],
+                pinyin: "Míngtiān tóngxuémen yìqǐ lái túshūguǎn xuéxí.",
+                vn: "Ngày mai các bạn học sinh cùng nhau đến thư viện học tập."
+            },
+            {
+                words: ["晚上", "10点", "我", "回", "宿舍", "睡觉"],
+                validAnswers: ["晚上10点我回宿舍睡觉", "我晚上10点回宿舍睡觉"],
+                pinyin: "Wǎnshang shí diǎn wǒ huí sùshè shuìjiào.",
+                vn: "10 giờ tối tôi về ký túc xá ngủ."
+            },
+            {
+                words: ["晚上", "他", "回", "家", "看", "电视"],
+                validAnswers: ["晚上他回家看电视", "他晚上回家看电视"],
+                pinyin: "Wǎnshang tā huí jiā kàn diànshì.",
+                vn: "Buổi tối anh ấy về nhà xem tivi."
+            },
+            {
+                words: ["明天", "我们", "回", "中国", "工作"],
+                validAnswers: ["明天我们回中国工作", "我们明天回中国工作"],
+                pinyin: "Míngtiān wǒmen huí Zhōngguó gōngzuò.",
+                vn: "Ngày mai chúng tôi về Trung Quốc làm việc."
+            },
+            {
+                words: ["今天", "爸爸", "不", "回", "家", "吃饭"],
+                validAnswers: ["今天爸爸不回家吃饭", "爸爸今天不回家吃饭"],
+                pinyin: "Jīntiān bàba bù huí jiā chīfàn.",
+                vn: "Hôm nay bố không về nhà ăn cơm."
+            },
+            {
+                words: ["明天", "我姐姐", "要", "去", "医院", "看病"],
+                validAnswers: ["明天我姐姐要去医院看病", "我姐姐明天要去医院看病"],
+                pinyin: "Míngtiān wǒ jiějiě yào qù yīyuàn kànbìng.",
+                vn: "Ngày mai chị gái tôi phải đi bệnh viện khám bệnh."
+            },
+            {
+                words: ["今天", "你", "去", "哪儿", "买", "咖啡"],
+                validAnswers: ["今天你去哪儿买咖啡", "你今天去哪儿买咖啡"],
+                pinyin: "Jīntiān nǐ qù nǎr mǎi kāfēi.",
+                vn: "Hôm nay bạn đi đâu mua cà phê?"
+            },
+            {
+                words: ["明天", "他们", "去", "教学楼", "上汉语课"],
+                validAnswers: ["明天他们去教学楼上汉语课", "他们明天去教学楼上汉语课"],
+                pinyin: "Míngtiān tāmen qù jiàoxuélóu shàng Hànyǔ kè.",
+                vn: "Ngày mai họ đi đến tòa nhà giảng đường học tiếng Trung."
+            },
+            {
+                words: ["每天", "我", "都", "来", "公司", "工作"],
+                validAnswers: ["每天我都来公司工作", "我每天都来公司工作"],
+                pinyin: "Měitiān wǒ dōu lái gōngsī gōngzuò.",
+                vn: "Mỗi ngày tôi đều đến công ty làm việc."
+            },
+            {
+                words: ["每天", "学生们", "都", "来", "学校", "学习", "汉语"],
+                validAnswers: ["每天学生们都来学校学习汉语", "学生们每天都来学校学习汉语"],
+                pinyin: "Měitiān xuéshengmen dōu lái xuéxiào xuéxí Hànyǔ.",
+                vn: "Mỗi ngày các học sinh đều đến trường học tiếng Trung."
+            },
+            {
+                words: ["晚上", "他", "回", "家", "做", "作业"],
+                validAnswers: ["晚上他回家做作业", "他晚上回家做作业"],
+                pinyin: "Wǎnshang tā huí jiā zuò zuòyè.",
+                vn: "Buổi tối anh ấy về nhà làm bài tập."
+            }
+        ];
+
+        // Hàm xáo trộn mảng ngẫu nhiên (Fisher-Yates)
+        function shuffleArray(array) {
+            let shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            // Đảm bảo mảng bị xáo trộn không trùng hoàn toàn với đáp án nếu có thể
+            return shuffled;
+        }
+
+        const container = document.getElementById('exercises-container');
+
+        data.forEach((item, index) => {
+            // Tạo trạng thái xáo trộn ban đầu và lưu lại
+            let initialShuffle = shuffleArray(item.words);
+            
+            // Xây dựng khối bài tập
+            const block = document.createElement('div');
+            block.className = 'exercise-block';
+            
+            block.innerHTML = `
+                <div class="exercise-number">Câu ${index + 1}:</div>
+                <div class="sortable-list" id="list-${index}">
+                    ${initialShuffle.map(word => `<div class="word-item">${word}</div>`).join('')}
+                </div>
+                <div class="controls">
+                    <button class="btn-check" onclick="checkAnswer(${index})">Kiểm tra</button>
+                    <button class="btn-retry" onclick="retryExercise(${index})">Thử lại</button>
+                    <button class="btn-answer" onclick="toggleAnswer(${index})">Đáp án</button>
+                    <button class="btn-translate" onclick="toggleMeaning(${index})">Dịch nghĩa</button>
+                </div>
+                <div class="feedback" id="feedback-${index}"></div>
+                <div class="correct-answer-box" id="correct-ans-${index}">
+                    Đáp án tham khảo: ${item.validAnswers[0]}
+                </div>
+                <div class="meaning-box" id="meaning-${index}">
+                    <p class="pinyin-text"><strong>Pinyin:</strong> ${item.pinyin}</p>
+                    <p><strong>Dịch nghĩa:</strong> ${item.vn}</p>
+                </div>
+            `;
+            
+            container.appendChild(block);
+
+            // Lưu trữ mảng xáo trộn ban đầu vào DOM để dùng cho nút "Thử lại"
+            block.dataset.initial = JSON.stringify(initialShuffle);
+
+            // Khởi tạo SortableJS (Kéo thả)
+            new Sortable(document.getElementById(`list-${index}`), {
+                animation: 150,
+                ghostClass: 'sortable-ghost'
+            });
+        });
+
+        // Hàm Kiểm tra
+        function checkAnswer(index) {
+            const listEl = document.getElementById(`list-${index}`);
+            const words = Array.from(listEl.children).map(el => el.innerText);
+            const userSentence = words.join('');
+            
+            const feedbackEl = document.getElementById(`feedback-${index}`);
+            
+            // Kiểm tra câu của người dùng có nằm trong danh sách đáp án hợp lệ không
+            if (data[index].validAnswers.includes(userSentence)) {
+                feedbackEl.innerText = "✅ Chính xác!";
+                feedbackEl.className = "feedback correct";
+            } else {
+                feedbackEl.innerText = "❌ Chưa đúng, hãy thử lại nhé!";
+                feedbackEl.className = "feedback incorrect";
+            }
+        }
+
+        // Hàm Thử lại
+        function retryExercise(index) {
+            const listEl = document.getElementById(`list-${index}`);
+            const block = listEl.parentElement;
+            const initialShuffle = JSON.parse(block.dataset.initial);
+            
+            // Xóa rỗng và render lại từ theo thứ tự đã xáo trộn lúc đầu
+            listEl.innerHTML = '';
+            initialShuffle.forEach(word => {
+                const div = document.createElement('div');
+                div.className = 'word-item';
+                div.innerText = word;
+                listEl.appendChild(div);
+            });
+            
+            // Xóa thông báo đúng/sai
+            document.getElementById(`feedback-${index}`).innerText = '';
+        }
+
+        // Hàm Hiện/Ẩn Đáp án
+        function toggleAnswer(index) {
+            const ansBox = document.getElementById(`correct-ans-${index}`);
+            ansBox.style.display = (ansBox.style.display === 'block') ? 'none' : 'block';
+        }
+
+        // Hàm Hiện/Ẩn Dịch nghĩa (và Pinyin)
+        function toggleMeaning(index) {
+            const meanBox = document.getElementById(`meaning-${index}`);
+            meanBox.style.display = (meanBox.style.display === 'block') ? 'none' : 'block';
+        }
+    </script>
+</body>
+</html>
